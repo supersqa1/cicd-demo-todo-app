@@ -3,20 +3,27 @@ name: CI/CD skeleton
 on: push
 
 jobs:
-  checks:
-    name: Tests and lint
+  unit:
+    name: Unit tests
     runs-on: ubuntu-latest
     steps:
-      - name: Unit tests
-        run: echo "TODO - run tests/unit"
-      - name: Integration tests
-        run: echo "TODO - run tests/integration"
-      - name: Lint
-        run: echo "TODO - run the linter"
+      - run: echo "TODO - run tests/unit"
+
+  integration:
+    name: Integration tests
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "TODO - run tests/integration"
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "TODO - run the linter"
 
   build:
     name: Build application image
-    needs: checks
+    needs: [unit, integration, lint]
     runs-on: ubuntu-latest
     steps:
       - run: echo "TODO - build the application image"
