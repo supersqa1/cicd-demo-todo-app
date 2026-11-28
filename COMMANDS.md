@@ -227,9 +227,7 @@ Use the first two fields to construct `SERVER_IP ssh-ed25519 BASE64_KEY`. This p
 
 For `production`, enable **Required reviewers** and add yourself. Allow self-review for this solo demonstration; disable administrator bypass if you want the gate enforced for your account. Approve from the run's **Review deployments** button after regression passes.
 
-After the first image push: **GitHub package → Package settings → Change visibility → Public**. Repo visibility and package visibility are separate. Public images need no server registry login. If an organization disables Public, its owner must allow public package creation first.
-
-GHCR means **GitHub Container Registry**. Actions supplies `GITHUB_TOKEN` automatically; the publishing job needs `packages: write`. No manually created registry token is needed for this public-image tutorial.
+GitHub Actions supplies the token for GitHub Container Registry (GHCR). The build job uses `packages: write` to publish the image. The staging job uses `packages: read` on the runner to pull the image onto the VPS over SSH. The image can stay private.
 
 ## 8. Commit changes and inspect deployment
 

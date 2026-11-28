@@ -43,6 +43,8 @@ jobs:
     name: Build and publish image
     needs: [unit, integration, lint]
     runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.publish.outputs.image }}
     permissions:
       contents: read
       packages: write
@@ -53,17 +55,64 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
       - name: Build and push the commit image
+        id: publish
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
           docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" -t "$image" .
           docker push "$image"
+          digest_ref=$(docker image inspect --format '{{index .RepoDigests 0}}' "$image")
+          echo "image=$digest_ref" >> "$GITHUB_OUTPUT"
 
   deploy-staging:
     name: Deploy to staging
     needs: build
     runs-on: ubuntu-latest
+    environment: staging
+    concurrency: deploy-staging
+    permissions:
+      contents: read
+      packages: read
     steps:
-      - run: echo "TODO - deploy the image to staging"
+      - uses: actions/checkout@v6
+      - name: Configure staging SSH
+        env:
+          STAGING_HOST: ${{ vars.STAGING_HOST }}
+          STAGING_USER: ${{ vars.STAGING_USER }}
+          STAGING_KNOWN_HOSTS: ${{ vars.STAGING_KNOWN_HOSTS }}
+          STAGING_SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          umask 077
+          printf '%s\n' "$STAGING_SSH_KEY" > ~/.ssh/staging_key
+          printf '%s\n' "$STAGING_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host staging
+            HostName $STAGING_HOST
+            User $STAGING_USER
+            IdentityFile ~/.ssh/staging_key
+            IdentitiesOnly yes
+            BatchMode yes
+            StrictHostKeyChecking yes
+          EOF
+      - name: Pull the published image on staging
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_REF: ${{ needs.build.outputs.image }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker --host ssh://staging pull "$IMAGE_REF"
+      - name: Start the app and verify it serves HTTP
+        env:
+          IMAGE_REF: ${{ needs.build.outputs.image }}
+        run: |
+          repo="${GITHUB_REPOSITORY##*/}"
+          ssh staging "set -e
+            mkdir -p ~/projects/$repo
+            cd ~/projects/$repo
+            install -d -o 10001 -g 10001 tasks
+            IMAGE_REF='$IMAGE_REF' docker compose -f - up -d --pull never
+            curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-all-errors --retry-delay 2 --max-time 5 --output /dev/null http://127.0.0.1:5151/
+          " < compose.deploy.yaml
 
   staging-tests:
     name: Run staging automation

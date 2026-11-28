@@ -4,7 +4,7 @@
 
 A small Dockerized Flask app for the SuperSQA CI/CD tutorial series. Create, view, update, and delete tasks while learning how to build a deployment pipeline. This starter includes unit, integration, and browser regression tests.
 
-On every push, the [CI/CD workflow](.github/workflows/ci-cd.yml) runs unit tests, integration tests, and Ruff linting in parallel. When all three pass, it builds the application image and publishes it to `ghcr.io/<owner>/<repository>:<commit-sha>` using GitHub’s built-in workflow token. Staging deployment, staging browser tests, and production deployment are placeholders.
+On every push, the [CI/CD workflow](.github/workflows/ci-cd.yml) runs unit tests, integration tests, and Ruff linting in parallel. When all three pass, it publishes the image to `ghcr.io/<owner>/<repository>:<commit-sha>` and deploys that image by digest to the staging VPS over SSH. The staging job keeps task files in `~/projects/<repository>/tasks` and checks that the app answers HTTP requests on port 5151. Staging browser tests and production deployment are placeholders.
 
 ## Start your own repository
 
