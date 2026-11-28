@@ -2,7 +2,9 @@
 
 [Key commands](COMMANDS.md) — local setup, Ubuntu/Docker, tests, SSH, and GitHub environment settings.
 
-A small Dockerized Flask app for the SuperSQA CI/CD tutorial series. Create, view, update, and delete tasks while learning how to build a deployment pipeline. This starter includes unit, integration, and browser regression tests. The [CI/CD skeleton](.github/workflows/ci-cd.yml) runs on every push and prints a placeholder for each planned step.
+A small Dockerized Flask app for the SuperSQA CI/CD tutorial series. Create, view, update, and delete tasks while learning how to build a deployment pipeline. This starter includes unit, integration, and browser regression tests.
+
+On every push, the [CI/CD workflow](.github/workflows/ci-cd.yml) runs unit tests, integration tests, and Ruff linting in parallel. When all three pass, it builds the application image and publishes it to `ghcr.io/<owner>/<repository>:<commit-sha>` using GitHub’s built-in workflow token. Staging deployment, staging browser tests, and production deployment are placeholders.
 
 ## Start your own repository
 
