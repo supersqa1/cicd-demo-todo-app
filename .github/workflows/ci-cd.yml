@@ -2,6 +2,11 @@ name: CI/CD
 
 on: push
 
+# Keep the shared staging VPS on the same image throughout its browser tests.
+concurrency:
+  group: deploy-staging
+  queue: max
+
 permissions:
   contents: read
 
@@ -68,7 +73,6 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     environment: staging
-    concurrency: deploy-staging
     permissions:
       contents: read
       packages: read
@@ -115,11 +119,27 @@ jobs:
           " < compose.deploy.yaml
 
   staging-tests:
-    name: Run staging automation
+    name: Staging regression tests
     needs: deploy-staging
     runs-on: ubuntu-latest
+    environment: staging
     steps:
-      - run: echo "TODO - run tests/regression against staging"
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-test.txt
+      - run: python -m playwright install --with-deps chromium
+      - name: Run browser tests against staging
+        env:
+          STAGING_HOST: ${{ vars.STAGING_HOST }}
+        run: python -m pytest tests/regression --base-url "http://${STAGING_HOST:?Missing STAGING_HOST}:5151"
+      - name: Save regression reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: staging-regression-reports
+          path: reports/
 
   deploy-production:
     name: Deploy to production

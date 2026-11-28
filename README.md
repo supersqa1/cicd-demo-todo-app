@@ -4,7 +4,9 @@
 
 A small Dockerized Flask app for the SuperSQA CI/CD tutorial series. Create, view, update, and delete tasks while learning how to build a deployment pipeline. This starter includes unit, integration, and browser regression tests.
 
-On every push, the [CI/CD workflow](.github/workflows/ci-cd.yml) runs unit tests, integration tests, and Ruff linting in parallel. When all three pass, it publishes the image to `ghcr.io/<owner>/<repository>:<commit-sha>` and deploys that image by digest to the staging VPS over SSH. The staging job keeps task files in `~/projects/<repository>/tasks` and checks that the app answers HTTP requests on port 5151. Staging browser tests and production deployment are placeholders.
+On every push, the [CI/CD workflow](.github/workflows/ci-cd.yml) runs unit tests, integration tests, and Ruff linting in parallel. When all three pass, it publishes the image to `ghcr.io/<owner>/<repository>:<commit-sha>` and deploys that image by digest to the staging VPS over SSH. The staging job keeps task files in `~/projects/<repository>/tasks` and checks that the app answers HTTP requests on port 5151.
+
+After deployment, Playwright runs the browser regression suite against `http://<STAGING_HOST>:5151`. Download `staging-regression-reports` from the workflow run for the HTML and JUnit reports, plus screenshots and traces for failed tests. The production placeholder runs only after the regression job passes.
 
 ## Start your own repository
 
