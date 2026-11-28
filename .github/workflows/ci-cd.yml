@@ -78,45 +78,15 @@ jobs:
       packages: read
     steps:
       - uses: actions/checkout@v6
-      - name: Configure staging SSH
+      - name: Deploy and check the staging app
         env:
-          STAGING_HOST: ${{ vars.STAGING_HOST }}
-          STAGING_USER: ${{ vars.STAGING_USER }}
-          STAGING_KNOWN_HOSTS: ${{ vars.STAGING_KNOWN_HOSTS }}
-          STAGING_SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
-        run: |
-          install -d -m 700 ~/.ssh
-          umask 077
-          printf '%s\n' "$STAGING_SSH_KEY" > ~/.ssh/staging_key
-          printf '%s\n' "$STAGING_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          cat > ~/.ssh/config <<EOF
-          Host staging
-            HostName $STAGING_HOST
-            User $STAGING_USER
-            IdentityFile ~/.ssh/staging_key
-            IdentitiesOnly yes
-            BatchMode yes
-            StrictHostKeyChecking yes
-          EOF
-      - name: Pull the published image on staging
-        env:
+          SERVER_HOST: ${{ vars.STAGING_HOST }}
+          SERVER_USER: ${{ vars.STAGING_USER }}
+          KNOWN_HOSTS: ${{ vars.STAGING_KNOWN_HOSTS }}
+          SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IMAGE_REF: ${{ needs.build.outputs.image }}
-        run: |
-          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker --host ssh://staging pull "$IMAGE_REF"
-      - name: Start the app and verify it serves HTTP
-        env:
-          IMAGE_REF: ${{ needs.build.outputs.image }}
-        run: |
-          repo="${GITHUB_REPOSITORY##*/}"
-          ssh staging "set -e
-            mkdir -p ~/projects/$repo
-            cd ~/projects/$repo
-            install -d -o 10001 -g 10001 tasks
-            IMAGE_REF='$IMAGE_REF' docker compose -f - up -d --pull never
-            curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-all-errors --retry-delay 2 --max-time 5 --output /dev/null http://127.0.0.1:5151/
-          " < compose.deploy.yaml
+        run: bash .github/scripts/deploy.sh
 
   staging-tests:
     name: Staging regression tests
@@ -143,7 +113,20 @@ jobs:
 
   deploy-production:
     name: Deploy to production
-    needs: staging-tests
+    needs: [build, staging-tests]
     runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: read
     steps:
-      - run: echo "TODO - deploy the tested image to production"
+      - uses: actions/checkout@v6
+      - name: Deploy and check the production app
+        env:
+          SERVER_HOST: ${{ vars.SERVER_HOST }}
+          SERVER_USER: ${{ vars.SERVER_USER }}
+          KNOWN_HOSTS: ${{ vars.KNOWN_HOSTS }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_REF: ${{ needs.build.outputs.image }}
+        run: bash .github/scripts/deploy.sh

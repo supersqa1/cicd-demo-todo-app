@@ -198,7 +198,7 @@ type "%USERPROFILE%\.ssh\cicd-demo-dev-deploy.pub" | ssh root@SERVER_IP "mkdir -
 ssh -i "%USERPROFILE%\.ssh\cicd-demo-dev-deploy" -o IdentitiesOnly=yes root@SERVER_IP
 ```
 
-The installation uses the existing server password. `exit` returns from SSH to your computer. Later, repeat public-key installation and Docker setup on production; this demo reuses the same key pair.
+The installation uses the existing server password. `exit` returns from SSH to your computer. Repeat the key generation, public-key installation, and Docker setup for production using a separate production key pair.
 
 ## 7. Configure GitHub environments and images
 
@@ -225,7 +225,7 @@ Use the first two fields to construct `SERVER_IP ssh-ed25519 BASE64_KEY`. This p
 | Variable: login user (`root`) | `STAGING_USER` | `SERVER_USER` |
 | Variable: verified host-key line | `STAGING_KNOWN_HOSTS` | `KNOWN_HOSTS` |
 
-For `production`, enable **Required reviewers** and add yourself. Allow self-review for this solo demonstration; disable administrator bypass if you want the gate enforced for your account. Approve from the run's **Review deployments** button after regression passes.
+For automatic production deployment, leave **Required reviewers** off in the `production` environment.
 
 GitHub Actions supplies the token for GitHub Container Registry (GHCR). The build job uses `packages: write` to publish the image. The staging job uses `packages: read` on the runner to pull the image onto the VPS over SSH. The image can stay private.
 
@@ -241,7 +241,7 @@ git commit -m "Describe the change"
 git push
 ```
 
-During the tutorial, the initial workflow runs on branch pushes. In the final workflow, open/update a PR targeting `main` for lint/unit/integration checks; merge it for the full release. Branch protection is a separate setting for enforcing passing checks before merge.
+Every push to any branch starts the full workflow. After staging regression passes, the production job deploys the tested image automatically.
 
 **Server — after automated deployment:** The deployment Compose file is created during the tutorial; it is not part of the starter. These inspection commands do not need an `IMAGE_REF` environment variable:
 
@@ -252,4 +252,4 @@ docker inspect --format '{{.Config.Image}}' YOUR_REPO-app-1
 curl -I http://127.0.0.1:5151/
 ```
 
-Use the container name printed by `docker ps` if different. The pipeline builds once, deploys the exact image digest to staging, runs browser regression, and promotes that same digest to production after approval. Production gets its own `tasks/` directory; we do not copy staging test data.
+Use the container name printed by `docker ps` if different. Each server stores its own task data in `~/projects/YOUR_REPO/tasks/`.
